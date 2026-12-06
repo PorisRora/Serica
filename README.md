@@ -24,16 +24,12 @@
 
 ## 技术架构与渲染管线
 
-```mermaid
-flowchart LR
-    A["PSB v2/v3/v4 + MDF 解压"] --> B["文档与元数据建模（psb_document / psb_model）"]
-    B --> C["确定性运动解算（Timeline · Blend · Blink · Physics · Wind · Stereovision）"]
-    C --> D["层级网格组合与变形（psb_mesh_combinator + grid cache）"]
-    D --> E{"帧签名去重（psb_frame_signature）"}
-    E --> F["CPU 直线 RGBA8 参考合成器"]
-    E --> G["OpenGL ES 2/3 GPU 渲染器（Texture Pool）"]
-    G --> H["C ABI 导出（serica_query_runtime_api · runtime_abi_v1）"]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/architecture-dark.svg">
+    <img src="./docs/brand/architecture-light.svg" alt="Serica 动态立绘解算与渲染管线" width="100%">
+  </picture>
+</p>
 
 - **全链路动态立绘解算**：完整覆盖 PSB v2 / v3 / v4 容器解析、MDF 压缩包解码、控制图求值、多时间轴混合与过渡、自动眨眼、骨骼物理摆动、风场扰动、立体视角（Stereovision）与多图层网格组合。
 - **跨平台确定性浮点约束**：在 `psb_physics`、`psb_mesh_combinator`、`psb_wind`、`psb_blink`、`psb_stereovision`、`psb_controls` 等核心翻译单元显式关闭浮点融合收缩（GNU/Clang `-ffp-contract=off`，MSVC `/fp:strict`），消除 ARM64 与 x86_64 之间的 FMA 漂移。
