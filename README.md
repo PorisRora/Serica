@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/logo-dark.png">
+    <img src="./docs/brand/logo-light.png" alt="Serica" width="320">
+  </picture>
+</p>
+
 # Serica（轻绡）
 
 Serica（轻绡）是 E-mote（PSB v2 / v3 / v4）动态立绘格式的独立 C++17 兼容渲染库，提供模型解析、播放器状态与时间轴、CPU 直线 RGBA8 渲染以及可选的 OpenGL ES（GLES2 / GLES3）GPU 渲染器。**不包含任何商业游戏资产。**
