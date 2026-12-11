@@ -312,7 +312,7 @@ public:
           grayscale(other.grayscale), parts_scale(other.parts_scale), hidden(other.hidden),
           smoothing(other.smoothing), queuing(other.queuing), as_original_scale(other.as_original_scale),
           controllers_dirty_(other.controllers_dirty_),
-          physics(other.physics), displayed_physics(other.displayed_physics), eyes(other.eyes),
+          physics(other.physics), displayed_variables(other.displayed_variables), eyes(other.eyes),
           coord(other.coord), scale(other.scale), color(other.color),
           mesh_ratio(other.mesh_ratio), hair_scale(other.hair_scale), bust_scale(other.bust_scale),
           stereovision_(other.stereovision_), buffered_pose_(other.buffered_pose_),
@@ -392,8 +392,17 @@ public:
         for(const auto& item:std::initializer_list<std::pair<const char*,const Controller*>>{{"coord",&coord},{"scale",&scale},{"color",&color},{"grayscale",&grayscale}})
             o[item.first]=psb::transition_state(*item.second);
         o["rot"]=rot.state();o["outer_rot"]=outer_rot.state();o["physics"]=physics->state();o["eyes"]=eyes.state();
-        auto display=object();for(const auto& v:displayed_physics)display.object[v.first]=number(v.second);
-        o["displayed_physics"]=std::move(display);
+        // Version 1 readers cap the original map at 4096 entries. Only an
+        // extended pose needs separate storage for its non-buffered channels.
+        auto display = object();
+        auto offsets = object();
+        const bool extended = displayed_variables.size() > 4096;
+        for (const auto& [name, value] : displayed_variables) {
+            auto& samples = extended && !variable_buffer_.count(name) ? offsets : display;
+            samples.object.emplace(name, number(value));
+        }
+        o["displayed_physics"] = std::move(display);
+        if (!offsets.object.empty()) o["displayed_offsets"] = std::move(offsets);
         o["mesh"]=number(mesh_ratio);o["hair"]=number(hair_scale);o["bust"]=number(bust_scale);o["parts"]=number(parts_scale);
         o["hidden"]=number(hidden);o["smoothing"]=number(smoothing);o["queuing"]=number(queuing);o["original"]=number(as_original_scale);
         if (controllers_dirty_) o["controls_dirty"] = number(1);
@@ -513,7 +522,20 @@ public:
             auto name = checked_name(row.first.c_str());
             if (name.size() != row.first.size())
                 throw std::invalid_argument("invalid saved published physical name");
-            staged.displayed_physics.emplace(std::move(name), psb::state::finite(row.second));
+            staged.displayed_variables.emplace(std::move(name), psb::state::finite(row.second));
+        }
+        if (const auto* offsets = state.find("displayed_offsets")) {
+            if (offsets->kind != PsbValue::Kind::object)
+                throw std::invalid_argument("invalid published offset state");
+            const auto declared = staged.current_pose();
+            if (offsets->object.size() > declared.variables.size())
+                throw std::invalid_argument("too many published offsets");
+            for (const auto& [name, sample] : offsets->object) {
+                if (staged.variable_buffer_.count(name) || !declared.variables.count(name) ||
+                    checked_name(name.c_str()).size() != name.size() ||
+                    !staged.displayed_variables.emplace(name, psb::state::finite(sample)).second)
+                    throw std::invalid_argument("invalid published offset channel");
+            }
         }
         staged.mesh_ratio=psb::state::finite(field(state,"mesh"));staged.hair_scale=psb::state::finite(field(state,"hair"));staged.bust_scale=psb::state::finite(field(state,"bust"));staged.parts_scale=psb::state::finite(field(state,"parts"));
         if(staged.mesh_ratio<0)throw std::invalid_argument("negative saved mesh ratio");
@@ -693,7 +715,10 @@ public:
             return std::any_of(active.begin(), active.end(), [&](const Playing& play) {
                 const auto& tracks = play.def->variables;
                 return std::any_of(tracks.begin(), tracks.end(),
-                    [&](const PsbVariableTrack& track) { return track.label == name; });
+                    [&](const PsbVariableTrack& track) {
+                        // Rev3294 registers any nonempty frame list, including a lone terminator.
+                        return !track.frames.empty() && track.label == name;
+                    });
             });
         };
         if (mouths_.animating(held_by_timeline)) return true;
@@ -721,7 +746,7 @@ public:
             throw std::invalid_argument("null PSB variable name");
         const auto call = trace_api("SetVariable", name, value, duration, easing);
         if (auto it = write_variable(name, value, duration, easing, queuing); it != variables.end())
-            displayed_physics.erase(it->first);
+            displayed_variables.erase(it->first);
     }
     float getVariable(const char* name) const override {
         if (!name)
@@ -883,7 +908,7 @@ public:
         if (process) refresh_variable_buffer();
         buffer_frame(current_pose());
         if (delta == 0) {
-            displayed_physics.clear();
+            displayed_variables.clear();
             return;
         }
         advance_physics(delta, buffered_pose_);
@@ -925,9 +950,8 @@ public:
     }
     psb::Pose logical_display_pose() const {
         auto pose = current_pose();
-        // CalcLayerFrameInfo publishes this evaluated pose before the solvers
-        // submit the channels consumed by the next frame.
-        for (const auto& sample : displayed_physics) pose.variables[sample.first] = sample.second;
+        // Keep the evaluated channel values visible until the next Progress.
+        for (const auto& sample : displayed_variables) pose.variables[sample.first] = sample.second;
         return pose;
     }
     void draw(const psb::Pose& pose, MutableRgbaPixels dst) const {
@@ -1014,7 +1038,7 @@ private:
         controllers_dirty_ = controllers_dirty_ || source.controllers_dirty_;
         // AssignState keeps destination solver history. Discard its previously
         // displayed sample so that this frame reflects the transferred m_varBuf.
-        displayed_physics.clear();
+        displayed_variables.clear();
     }
     void swap_animation_state(Player& staged) {
         using std::swap;
@@ -1027,7 +1051,7 @@ private:
         swap(orbits_, staged.orbits_);
         swap(active, staged.active);
         swap(physics, staged.physics);
-        swap(displayed_physics, staged.displayed_physics);
+        swap(displayed_variables, staged.displayed_variables);
         swap(eyes, staged.eyes);
         swap(differences, staged.differences);
         swap(coord, staged.coord);
@@ -1112,10 +1136,10 @@ private:
         const auto logical = second_eye_ && !physics->variables().empty()
             ? std::optional<psb::Pose>(current_pose()) : std::nullopt;
         const auto& reflected = logical ? logical->variables : pose.variables;
-        displayed_physics.clear();
+        displayed_variables.clear();
         for (const auto& output : physics->variables()) {
             const auto previous = reflected.find(output.first);
-            displayed_physics.emplace(output.first, previous == reflected.end() ? 0.f : previous->second);
+            displayed_variables.emplace(output.first, previous == reflected.end() ? 0.f : previous->second);
         }
         publish_physics_variables();
     }
@@ -1218,7 +1242,8 @@ private:
         return std::string(value,length);
     }
     std::optional<psb::Physics> physics;
-    psb::PhysicsValues displayed_physics;
+    // Render-only overrides. Version 1 snapshots call this map "displayed_physics".
+    psb::PhysicsValues displayed_variables;
     psb::BlinkControls eyes;
     Controller coord = channel(2), scale = channel(1, {1}), color = channel(4, {128, 128, 128, 255});
     float mesh_ratio = 1, hair_scale = 1, bust_scale = 1;
@@ -1336,6 +1361,10 @@ private:
         t.forward->forward(frame, inclusive, sink);
     }
     void finish(bool step) {
+        const bool has_offsets = !differences.empty() || std::any_of(active.begin(), active.end(),
+            [](const Playing& t) { return !t.offsets.empty(); });
+        std::optional<psb::Pose> previous;
+        if (has_offsets) previous = current_pose();
         for (auto t = active.begin(); t != active.end();) {
             if (!loops(*t->def) || (step && t->fading_out)) {
                 advance(*t, t->end, true);
@@ -1374,8 +1403,25 @@ private:
             e.second.skip();
         if (physics) {
             physics->reset();
-            displayed_physics.clear();
+            // Control queries see the reset now. The layer keeps its evaluated
+            // samples until Progress, including after a zero-time evaluation.
+            for (const auto& output : physics->variables()) {
+                if (displayed_variables.count(output.first)) continue;
+                if (!previous) previous = current_pose();
+                const auto sample = previous->variables.find(output.first);
+                displayed_variables.emplace(output.first, sample == previous->variables.end() ? 0.f : sample->second);
+            }
             publish_physics_variables();
+        }
+        if (has_offsets) {
+            // Ending or rewinding a differential timeline also changes the
+            // effective pose between evaluations. Keep only the affected samples.
+            const auto next = current_pose();
+            for (const auto& [name, value] : previous->variables) {
+                const auto sample = next.variables.find(name);
+                if (sample == next.variables.end() || sample->second != value)
+                    displayed_variables.try_emplace(name, value);
+            }
         }
     }
 };
