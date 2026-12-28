@@ -5,7 +5,7 @@
   </picture>
 </p>
 <div align="center">
-  <p><strong>让 E-mote 立绘动起来的 Rust 渲染库</strong></p>
+  <p><strong>独立 Rust 实现的 E-mote（PSB v2–v4）骨骼物理、双三次曲面与双后端渲染库</strong></p>
   <p>
     <a href="https://github.com/PorisRora/Serica/actions/workflows/ci.yml"><img src="https://github.com/PorisRora/Serica/actions/workflows/ci.yml/badge.svg?branch=main" alt="GitHub Actions 持续集成"></a>
     <a href="https://github.com/PorisRora/Serica/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-357990" alt="Serica v1.0.0"></a>
@@ -18,18 +18,29 @@
     <a href="docs/ABI.md"><img src="docs/brand/integrate.svg" width="164" alt="开发者接入指南"></a>
     <a href="https://github.com/PorisRora/Serica/releases/tag/v1.0.0"><img src="docs/brand/notes.svg" width="164" alt="1.0.0 发布说明"></a>
   </p>
-  <p><a href="docs/COMPARISON.md">官方 E-mote 对照</a>　·　<a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/PorisRora/Serica/issues">问题反馈</a></p>
+  <p><a href="docs/COMPARISON.md">官方 E-mote 408 帧对照</a>　·　<a href="docs/MESH.md">曲面与合批数学</a>　·　<a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/PorisRora/Serica/issues">问题反馈</a></p>
 </div>
 
-**Serica（轻绡）** 让角色说话时能自然眨眼、转头，头发和衣物随动作摆动。宿主传入模型、时间和表情参数，拿到一帧 RGBA 像素或 GLES 纹理。玩游戏可直接安装内置 Serica 的 [Selenis](https://github.com/PorisRora/Selenis)。
+**Serica（轻绡）** 是以 Rust 独立实现的开源 E-mote（PSB v2–v4 / MDF）动态立绘解算与渲染库（2.16 万行 Rust），完整覆盖二进制容器解析、多时间轴与弹簧物理求值、双三次贝塞尔变形网格，以及 CPU 软件 RGBA8 与 OpenGL ES 双后端合成。
+
+动作求解内核（`serica-motion`）与共享 ABI 定义（`serica-abi`）均启用 `#![forbid(unsafe_code)]`，其中动作内核仅有一项直接依赖（`flate2`）。项目可直接作为 Rust Crate 嵌入，也可构建为仅依赖系统 `libc`/`libm`/`libdl`、16 KiB 页对齐的独立 Android 动态库 `libserica.so`，供 [Selenis（素月）](https://github.com/PorisRora/Selenis) 或其他宿主按需 `dlopen` 加载。
 
 <p align="center">
   <a href="examples/silk.rs"><img src="docs/brand/silk.webp" width="100%" alt="两条飘动的绸带。左侧显示实际投影网格，右侧显示同一帧的 RGBA 合成结果。"></a>
   <br>
-  <sub>同一帧，左侧看网格，右侧看成像。96 帧均由 Serica 计算，<a href="examples/silk.rs">查看完整 Rust 示例</a>。</sub>
+  <sub>左：实时投影变形网格　·　右：同帧 RGBA 合成结果。96 帧由 Serica 程序生成，无需外部商业模型，见 <a href="examples/silk.rs">examples/silk.rs</a>。</sub>
 </p>
 
-## 1.0.0 · 一次推进，多处绘制
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/highlights-dark.svg">
+    <img src="docs/brand/highlights-light.svg" width="100%" alt="Serica 1.0.0 关键工程指标：0 unsafe 核心与单一依赖、408 帧对拍官方 SDK 口部误差 0.065/255、肩部光流 0.001 到 0.014 px、16 KiB 单动态库。">
+  </picture>
+</p>
+
+---
+
+## 管线设计与状态解耦
 
 <p align="center">
   <picture>
@@ -38,21 +49,30 @@
   </picture>
 </p>
 
-多个角色可以共享一份模型和图集，各自保留动作时钟、表情和物理历史。角色说话时，嘴型跟着输入变化，发丝与衣物随身体摆动。主画面、头像预览和截图都能读取同一拍的姿态，重复取图不会让动作多走一拍。
+Serica 将**只读模型资源、双缓冲事务求解与渲染后端**严格分离：
+- **模型共享、实例隔离**：多个 `Actor` 共享同一份只读 `Model` 与图集，各自独立维护时间轴、表情、口型、风场、自动眨眼与弹簧物理历史；
+- **双缓冲原子推进**：当前帧姿态保持只读，下一帧全部求值完成后才原子交换缓冲，求值失败直接丢弃未发布状态而不破坏当前显示；
+- **推进与取帧分离**：主舞台、头像预览与截图可对同一拍姿态反复采样，重复调用渲染接口不会推进动画时钟。
 
-| 你的宿主需要 | 1.0.0 提供 | 接入入口 |
+| 能力领域 | 1.0.0 实现与能力位 | 源码 / 文档 |
 | --- | --- | --- |
-| 从资源包创建角色 | PSB v2–v4、MDF、分组资源、可选保留 BC3 图集 | [模型装载](src/player.rs) |
-| 同时调表情与姿态 | 多时间轴、淡入淡出、变量补间、眨眼和物理取点 | [动作求值](crates/serica-motion/README.md) |
-| 在 GPU 上显示立绘 | GLES 纹理借用、指定颜色缓冲绘制、遮罩和有序混合 | [GLES](src/gles.rs) |
-| 离屏截图或回归 | 直通 Alpha 的 RGBA8 输出，取帧不推进时间 | [软件渲染](src/render.rs) |
-| 读档失败后恢复 | 长期存档与内存检查点分开，保留轨道、游标与显示姿态 | [状态接口](docs/ABI.md) |
+| **容器与动作内核** | `serica-motion` 启用 `#![forbid(unsafe_code)]` 且仅依赖 `flate2`；支持 PSB v2–v4、MDF、多文件分组挂载与可选 `SR_RETAIN_BC3` | [serica-motion](crates/serica-motion/README.md) |
+| **时间轴与物理模型** | 并行/差分/压制时间轴、淡入淡出、变量补间、自动眨眼、弹簧物理、风场与双目立体视差 | [src/player.rs](src/player.rs) |
+| **冷启动并行准备** | `SR_CAP_PREPARE_GLES`：工作线程并行解析只读 PSB，主线程同步预热目标 EGL 上下文 | [docs/ABI.md](docs/ABI.md) |
+| **双后端渲染输出** | GLES 借用纹理、`SR_CAP_RENDER_CURRENT` 当前颜色缓冲直绘（保留 GLES 3 读写 FBO），以及直通 RGBA8 软件后端 | [src/gles.rs](src/gles.rs) · [src/render.rs](src/render.rs) |
+| **长期存档与内存回滚** | 标准 `SERICAP1` 快照不写入缓存与日志；`SR_CAP_CHECKPOINT` 提供 `@checkpoint`/`@rollback` 供宿主回滚内存状态与日志游标 | [docs/ABI.md](docs/ABI.md) |
 
-## 与官方 E-mote 逐帧对照
+---
 
-同一个角色一边说话一边移动肩膀。我们在第 16 帧结束后分别调用 **Pass** 和 **Skip**，先立即重画，再推进一帧。参考画面来自官方 E-mote 3.9.7p3 的 Windows OpenGL 读回记录，Serica 1.0.0 在 Linux 上用软件渲染。
+## 与官方 E-mote 3.9.7p3 的逐帧行为与像素对照
 
-### 说话量怎样变化？
+在同一 PSB 模型上同时驱动说话口型与肩部动作，于第 16 帧结束后分别触发 **Pass** 与 **Skip**——先立即重画检验当拍边界，再推进一帧检验补间延续与终点状态。参考侧为官方 **E-mote 3.9.7p3**（Windows OpenGL 读回），Serica 1.0.0 在 Linux 软件后端重放完全相同的输入序列：
+
+- **状态逐点一致**：10 条输入分支共 **408 帧**，说话量、嘴型、头部高度、身体高度与运行态全部逐点重合；
+- **边界零提前位移**：20 张命令前后边界图当拍位移均为 `0 px`，下一拍肩部光流中位位移误差在 **`0.001–0.014 px`** 区间；
+- **像素绝对误差**：口部固定区域（3,348 共同不透明像素）跨 408 帧 RGB 平均绝对差 **`0.0647 / 255`**（最大单帧 `0.0803 / 255`），整幅画面 Alpha 均差 **`0.0185 / 255`**。
+
+### 说话量曲线（Pass vs Skip）
 
 <p align="center">
   <picture>
@@ -61,9 +81,9 @@
   </picture>
 </p>
 
-实线是官方 E-mote，圆点是 Serica。虚线标出命令时刻。在这段补间里，Pass 后一拍继续到 **2.50**，Skip 后一拍直接到 **5.00**。两端的读数重合。
+实线为官方 E-mote，圆点为 Serica，虚线标出指令时刻。F17 时 Pass 延续插值至 **2.50**，Skip 直达终点 **5.00**，两端读数完全重合。
 
-### 肩膀在哪一拍移动？
+### 肩部光流位移
 
 <p align="center">
   <picture>
@@ -72,13 +92,16 @@
   </picture>
 </p>
 
-**命令当拍，两边都没有提前移动。** 下一拍，Pass 时左右肩只移动了不到 1 像素，Skip 时都下移了约 10 像素。图中测的是画面位移，单位为像素。
+| 指令与区域 | 命令当拍（两端） | 下一拍 · 官方 E-mote | 下一拍 · Serica 1.0.0 |
+| --- | ---: | ---: | ---: |
+| **Pass · 左肩 / 右肩** | `0 px` | `0.5994 / 0.7141 px` | **`0.5986 / 0.7142 px`** |
+| **Skip · 左肩 / 右肩** | `0 px` | `10.9172 / 10.3060 px` | **`10.9314 / 10.3070 px`** |
 
-10 个分支共 **408 帧**，嘴型、说话量、头部高度、身体高度和动画状态都逐点一致。口部 RGB 平均绝对差约为 **0.065 / 255**。两边自动眨眼的时机仍有差异。
+<sub>注：正式对拍保留两端默认自动眨眼，因随机眨眼相位未锁定，眼部帧会产生差异；关闭自动眨眼诊断时，最大整图单帧均差由 `1.511` 降至 `0.136 / 255`。[查看完整测量方法与原始精度 →](docs/COMPARISON.md)</sub>
 
-[查看测量方法、原始精度和眨眼差异 →](docs/COMPARISON.md)
+---
 
-## 一块网格怎样变成会飘的绸带？
+## 双三次曲面求值与无自交合批判定
 
 <p align="center">
   <picture>
@@ -87,14 +110,13 @@
   </picture>
 </p>
 
-左图的圆越大，控制点的权重就越高。在曲面中心，四个中央控制点合计贡献 **56.25%**。移动其中一个中央点 16 个单位，保持其他点不变，中心就会跟着移动 2.25 个单位。
-
-Serica 把不变的权重和变化的控制点分开。ARM64 用 NEON 两两并行计算顶点，保留双精度的求值顺序与模型网格密度。前一级变形改变采样位置时，受影响的权重重新计算。
+- **权重分离与 ARM64 NEON 双精度并行**：将静态双三次贝塞尔基函数权重与逐帧变化的控制点分离缓存，在 ARM64 平台以 NEON 两两并行计算顶点，完整保留模型原始网格密度与双精度（`f64`）累加顺序。
+- **驱动能力实测与雅可比无自交证明**：半透明网格自交重叠时共用旧背景会产生偏色。Serica 先在当前 GLES 驱动上实测帧缓冲读回能力，并在合批前结合投影与像素取整误差余量检查雅可比矩阵——满足无折返充分条件时直接零拷贝合批，否则自动细分或回退独立绘制。
 
 <details>
-<summary>展开公式与透明图层合批条件</summary>
+<summary>展开双三次曲面公式与核心源码索引</summary>
 
-令 $P_{j,i}$ 表示第 $j$ 行、第 $i$ 列的控制点。横坐标 $u$ 选择列权重，纵坐标 $v$ 选择行权重。每个点的贡献等于行权重、列权重和控制点向量的乘积。
+令 $P_{j,i}$ 表示第 $j$ 行、第 $i$ 列控制点，$u, v$ 分别为列/行参数，曲面点由 16 个控制点加权求和得到：
 
 <p align="center">
   <picture>
@@ -103,41 +125,31 @@ Serica 把不变的权重和变化的控制点分开。ARM64 用 NEON 两两并�
   </picture>
 </p>
 
-这里 $B_{k,3}$ 是三次 Bernstein 基函数。曲面中心的两组权重都是 `[1, 3, 3, 1] / 8`，所以一个中央点的权重是 `3/8 × 3/8 = 9/64`。[查看完整公式](docs/MESH.md#曲面求值) · [对照 Rust 的逐行求值](src/mesh/packet.rs#L67-L82)
+其中 $B_{k,3}$ 为三次 Bernstein 基函数。曲面中心处两个方向权重均为 `[1, 3, 3, 1] / 8`，中央四个点各占 `3/8 × 3/8 = 9/64`（合计 **56.25%**）。
 
-**两片绸带交叉时，为什么不能随意合批？**
-
-后画的绸带需要读到前一条画完的颜色。若直接共用一份旧背景，交叉处就会变色。
-
-Serica 会先检查当前图形驱动的读取能力。在需要判断网格是否自交时，它将三角形映射到同一坐标系，给投影和像素取整留出误差余量，再检查雅可比矩阵。满足充分条件时，可证明这一片没有折返。无法证明时继续细分，必要时单独绘制。
-
-[曲面与权重复用](src/mesh.rs) · [向量求值](src/mesh/packet.rs) · [网格自交判定](src/injectivity.rs) · [实现和限制](docs/MESH.md)
+[曲面数学文档](docs/MESH.md#曲面求值) · [权重与网格复用](src/mesh.rs) · [NEON 向量求值](src/mesh/packet.rs#L67-L82) · [雅可比自交判定](src/injectivity.rs)
 
 </details>
 
-## 技术栈
+---
 
-| 环节 | Serica 1.0.0 | 宿主获得的能力 |
+## 模块构成与接入方式
+
+| 层次 | 实现 | 说明 |
 | --- | --- | --- |
-| 模型和动作 | Rust · `serica-motion` · `flate2` | 读取 PSB 和 MDF，模型资源可在角色间共享。 |
-| 动态网格 | 双三次贝塞尔曲面 · 双精度 · ARM64 NEON | 复用不变的曲面权重，仍按模型原有密度求值。 |
-| 成像 | 软件 RGBA8 · OpenGL ES · `glow` | 离屏读取像素，或让宿主直接合成纹理。 |
-| 接口 | Rust API · C ABI 函数表 | 以 `serica_rust_v1` 查询实际能力，Android 可直接加载动态库。 |
+| **容器与动作** | `#![forbid(unsafe_code)]` Rust · `serica-motion` · 仅依赖 `flate2` | PSB / MDF 解析、模型共享、双缓冲原子求解 |
+| **网格引擎** | 双三次贝塞尔曲面 · `f64` · ARM64 NEON | 静态权重复用、保留原始顶点密度与累加顺序 |
+| **双后端渲染** | 软件 RGBA8 · OpenGL ES（`glow`） | 支持离屏像素回归与移动端 GPU 纹理/缓冲直绘 |
+| **外部接口** | Rust Crate · C ABI 函数表（`serica_rust_v1`） | 运行时校验版本、结构体尺寸与能力位，单库动态加载 |
 
-[与官方 E-mote 的实现对照](docs/COMPARISON.md#implementation) · [依赖清单](Cargo.toml)
-
-## 开始接入
-
-- **Android ARM64**　可直接使用[预编译动态库](https://github.com/PorisRora/Serica/releases/download/v1.0.0/libserica.so)。开发包包含 `libserica.so`、[C 头文件](include/serica_rust.h) 和依赖声明。支持 Android 9 及以上。加载后核验 `serica_rust_v1` 返回的版本、表大小和能力位。
-- **Rust**　从 [Actor](src/player.rs) 开始，按需选择 [RGBA](src/render.rs) 或 [GLES](src/gles.rs)。多文件模型依次传入资源库，主文件放在最后。
+- **Android ARM64**：下载[预编译 `libserica.so`](https://github.com/PorisRora/Serica/releases/download/v1.0.0/libserica.so) 或[完整开发包](https://github.com/PorisRora/Serica/releases/download/v1.0.0/serica-v1.0.0-android-arm64.zip)（含 16 KiB 页对齐动态库、[C 头文件](include/serica_rust.h)与依赖声明），仅依赖 `libc`/`libm`/`libdl`，支持 Android 9+。宿主通过 `dlopen` 解析 `serica_rust_v1` 并核验 `version`、`size` 与 `features` 后调用。
+- **Rust Crate**：从 [`Actor`](src/player.rs) 入手，按需选用 [`render`](src/render.rs) 或 [`gles`](src/gles.rs)；多文件模型按注册顺序传入资源包，主文件置于末尾。
 
 > [!IMPORTANT]
-> 从 [v0.1.1](https://github.com/PorisRora/Serica/releases/tag/v0.1.1) 升级请同时更新调用方和动态库。旧 C++ 接口不能与 Rust 函数表混用。
+> 从 [v0.1.1（C++）](https://github.com/PorisRora/Serica/releases/tag/v0.1.1) 升级需同步更新调用方与动态库。1.0.0 采用 Rust 版 `serica_rust_v1` 接口，与旧 C++ 动态库二进制不兼容。
 
 <details>
 <summary>Rust 示例 · 从模型字节渲染一帧 RGBA</summary>
-
-下面的 Rust 示例用调用方提供的模型字节创建角色，并用软件渲染出一帧 RGBA 像素。多文件模型先传入资源包，最后传主模型。
 
 ```rust
 use serica::{motion::AtlasStorage, read_group, render, Actor, Result};
@@ -155,28 +167,28 @@ fn sample(psb: &[u8], seconds: f32) -> Result<Vec<u8>> {
 }
 ```
 
-实际播放时复用 `Actor`。多个角色可以共享同一份 `Model`，各自保留时间轴、物理历史和临时网格。每次更新只推进一次，反复调用 `frame` 不会推进动画。GLES 纹理属于创建它的上下文，借用期限见 [ABI 约定](docs/ABI.md)。
+实际播放时复用 `Actor`；多个角色共享同一份 `Model`。每次刷新仅调用一次 `progress`，反复调用 `frame` 不推进时钟。GLES 纹理借用期限与扩展能力位见 [docs/ABI.md](docs/ABI.md)。
 
 </details>
 
 <details>
-<summary>本地构建 · 运行测试和复现绸带动画</summary>
+<summary>本地构建、无屏 GLES 回归与复现绸带动画</summary>
 
-在 Linux 或 WSL 下使用稳定版 Rust。Android 交叉编译需要 NDK、`ANDROID_NDK_HOME` 和 `aarch64-linux-android` 目标。
+在 Linux / WSL 使用稳定版 Rust；Android 交叉编译需 NDK、`ANDROID_NDK_HOME` 与 `aarch64-linux-android` 目标：
 
 ```sh
 bash tools/cargo.sh test --workspace --locked --all-targets
 bash tools/cargo.sh build --locked --release --lib --features gles --target aarch64-linux-android
 ```
 
-在有 Mesa、EGL 和 GLES 的 Linux 环境还可以执行完整图形测试。
+在安装 Mesa / EGL / GLES 的 Linux 环境下运行完整图形回归：
 
 ```sh
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 RUST_TEST_THREADS=1 \
   bash tools/cargo.sh test --workspace --locked --all-features --all-targets
 ```
 
-首页示例使用程序生成的纹理和曲面，无需外部模型。安装带有 `libwebp_anim` 的 FFmpeg 后运行下面的命令。演示以每秒 24 帧编码，宿主播放节拍由调用方决定。
+复现首页 96 帧绸带动画（无需外部商业模型，需带 `libwebp_anim` 的 FFmpeg）：
 
 ```sh
 mkdir -p build
@@ -190,4 +202,4 @@ bash tools/cargo.sh run --release --locked --example silk | \
 
 ---
 
-[GPL-3.0-or-later](LICENSE) · [版本变化](CHANGELOG.md) · [问题反馈](https://github.com/PorisRora/Serica/issues) · [C++ 归档](https://github.com/PorisRora/Serica/tree/legacy-cpp)
+[GPL-3.0-or-later](LICENSE) · [CHANGELOG.md](CHANGELOG.md) · [问题反馈](https://github.com/PorisRora/Serica/issues) · [旧版 C++ 归档（legacy-cpp）](https://github.com/PorisRora/Serica/tree/legacy-cpp)

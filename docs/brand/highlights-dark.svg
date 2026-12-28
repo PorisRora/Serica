@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="316" viewBox="0 0 960 316" role="img" aria-label="Serica 1.0.0 · 关键工程指标">
+<title>Serica 1.0.0 · 关键工程指标</title>
+<defs>
+  <linearGradient id="bg" x2="1" y2=".5"><stop stop-color="#101c30"/><stop offset="1" stop-color="#202240"/></linearGradient>
+  <radialGradient id="g1"><stop stop-color="#7ecfef" stop-opacity=".16"/><stop offset="1" stop-color="#7ecfef" stop-opacity="0"/></radialGradient>
+  <radialGradient id="g2"><stop stop-color="#ffd28c" stop-opacity=".13"/><stop offset="1" stop-color="#ffd28c" stop-opacity="0"/></radialGradient>
+  <clipPath id="clip"><rect width="960" height="316" rx="22"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+  <rect width="960" height="316" fill="url(#bg)"/>
+  <ellipse cx="90" cy="28" rx="300" ry="150" fill="url(#g1)"/>
+  <ellipse cx="890" cy="296" rx="280" ry="140" fill="url(#g2)"/>
+  <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" style="font-variant-numeric:tabular-nums">
+    <text x="32" y="42" font-size="21" font-weight="700" fill="#eef8fc">Serica 1.0.0 · 关键工程指标</text>
+    <rect x="654" y="21" width="274" height="28" rx="14" fill="#1a354a"/>
+    <text x="791" y="40" font-size="13.5" font-weight="600" fill="#82d5f2" text-anchor="middle">21.6k 行 Rust · 核心仅 1 项依赖</text>
+    <path d="M32 60H928" stroke="#2c4663" stroke-width="1"/>
+    <rect x="32" y="76" width="440" height="104" rx="16" fill="#16263f" stroke="#2c4663" stroke-width="1"/>
+    <rect x="32" y="92" width="4" height="72" rx="2" fill="#7ecfef"/>
+    <rect x="50" y="90" width="154" height="23" rx="11.5" fill="#133547"/>
+    <text x="127" y="106" font-size="12.5" font-weight="650" fill="#7ecfef" text-anchor="middle">安全边界与依赖</text>
+    <text x="454" y="112" font-size="22" font-weight="750" fill="#7ecfef" text-anchor="end">0 unsafe</text>
+    <text x="50" y="140" font-size="14.5" font-weight="600" fill="#d5eaf4">serica-motion &amp; serica-abi 全面禁用 unsafe</text>
+    <text x="50" y="163" font-size="12.8" font-weight="400" fill="#91b0c4">动作内核仅依赖 flate2 · 支持 PSB v2–v4 / MDF</text>
+    <rect x="488" y="76" width="440" height="104" rx="16" fill="#16263f" stroke="#2c4663" stroke-width="1"/>
+    <rect x="488" y="92" width="4" height="72" rx="2" fill="#b5a6ff"/>
+    <rect x="506" y="90" width="154" height="23" rx="11.5" fill="#26234d"/>
+    <text x="583" y="106" font-size="12.5" font-weight="650" fill="#b5a6ff" text-anchor="middle">官方 SDK 逐帧对照</text>
+    <text x="910" y="112" font-size="22" font-weight="750" fill="#b5a6ff" text-anchor="end">0.065 / 255</text>
+    <text x="506" y="140" font-size="14.5" font-weight="600" fill="#d5eaf4">对拍 E-mote 3.9.7p3 · 408/408 帧状态一致</text>
+    <text x="506" y="163" font-size="12.8" font-weight="400" fill="#91b0c4">口部 RGB 均差 0.025% · 整幅 Alpha 均差 0.0185/255</text>
+    <rect x="32" y="194" width="440" height="104" rx="16" fill="#16263f" stroke="#2c4663" stroke-width="1"/>
+    <rect x="32" y="210" width="4" height="72" rx="2" fill="#ffd28c"/>
+    <rect x="50" y="208" width="154" height="23" rx="11.5" fill="#3a2d1c"/>
+    <text x="127" y="224" font-size="12.5" font-weight="650" fill="#ffd28c" text-anchor="middle">边界时序与光流精度</text>
+    <text x="454" y="230" font-size="22" font-weight="750" fill="#ffd28c" text-anchor="end">0.001–0.014 px</text>
+    <text x="50" y="258" font-size="14.5" font-weight="600" fill="#d5eaf4">Pass / Skip 20 张边界图当拍零提前位移</text>
+    <text x="50" y="281" font-size="12.8" font-weight="400" fill="#91b0c4">双缓冲原子提交 · 重复取帧不推进动作时钟</text>
+    <rect x="488" y="194" width="440" height="104" rx="16" fill="#16263f" stroke="#2c4663" stroke-width="1"/>
+    <rect x="488" y="210" width="4" height="72" rx="2" fill="#7ee0c6"/>
+    <rect x="506" y="208" width="154" height="23" rx="11.5" fill="#133834"/>
+    <text x="583" y="224" font-size="12.5" font-weight="650" fill="#7ee0c6" text-anchor="middle">网格求值与产物形态</text>
+    <text x="910" y="230" font-size="22" font-weight="750" fill="#7ee0c6" text-anchor="end">16 KiB 单 .so</text>
+    <text x="506" y="258" font-size="14.5" font-weight="600" fill="#d5eaf4">f64 双三次曲面 NEON 并行 · 雅可比无自交合批</text>
+    <text x="506" y="281" font-size="12.8" font-weight="400" fill="#91b0c4">仅依赖 libc/libm/libdl · 软件 RGBA8 + GLES 双后端</text>
+  </g>
+</g>
+</svg>
