@@ -1,0 +1,34 @@
+[package]
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+name = "serica"
+description = "PSB motion evaluation, deterministic mesh generation and compositing"
+
+[workspace]
+resolver = "2"
+members = ["crates/serica-motion","crates/serica-abi"]
+exclude = ["build"]
+
+[lib]
+name = "serica"
+crate-type = ["rlib","cdylib"]
+
+[dependencies]
+serica-motion = { path = "crates/serica-motion" }
+serica-abi = { path = "crates/serica-abi" }
+glow = { version="0.16", optional=true }
+libloading = { version="0.8", optional=true }
+
+[features]
+default = []
+gles = ["dep:glow","dep:libloading"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+overflow-checks = true
+strip = "debuginfo"

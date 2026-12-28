@@ -1,24 +1,21 @@
-name: Serica Linux CI
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-
+name: Rust
+on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  build-linux:
-    runs-on: ubuntu-24.04
+  linux:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout Serica
-        uses: actions/checkout@v4
-
-      - name: Install build dependencies
+      - uses: actions/checkout@v4
+        with:
+          path: Serica-Rust
+          persist-credentials: false
+      - name: Check the locked workspace
+        working-directory: Serica-Rust
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config libegl-dev libgles2-mesa-dev
-
-      - name: Build and install Serica (CPU + GLES)
-        run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERICA_GLES=ON -DCMAKE_INSTALL_PREFIX=dist
-          cmake --build build --parallel
-          cmake --install build
+          rustup component add rustfmt clippy
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --all-targets --locked
+          cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+          cargo test --workspace --all-targets --all-features --locked

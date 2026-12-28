@@ -1,0 +1,13 @@
+[package]
+name = "serica-motion"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+description = "PSB archive reader and deterministic Serica animation playback"
+
+[lib]
+name = "serica_motion"
+
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

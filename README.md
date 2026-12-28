@@ -1,74 +1,69 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/logo-dark.png">
-    <img src="./docs/brand/logo-light.png" alt="Serica" width="340">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/serica-dark.png">
+    <img src="docs/brand/serica-light.png" width="238" alt="Serica 轻绡">
   </picture>
-  <p><strong>独立 C++17 E-mote（PSB v2 / v3 / v4）动态立绘解算与双后端渲染引擎</strong></p>
-  <p>
-    <a href="https://github.com/PorisRora/Serica/actions/workflows/ci.yml"><img src="https://github.com/PorisRora/Serica/actions/workflows/ci.yml/badge.svg" alt="Serica Linux CI"></a>
-    <a href="https://github.com/PorisRora/Serica/releases/latest"><img src="https://img.shields.io/github/v/release/PorisRora/Serica?color=6B7F99" alt="Latest Release"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL-3.0-or-later"></a>
-    <img src="https://img.shields.io/badge/C%2B%2B-17-00599C.svg" alt="C++17">
-    <img src="https://img.shields.io/badge/GLES-2%20%2F%203-5586A4.svg" alt="OpenGL ES 2 / 3">
-  </p>
+  <p><strong>面向 E-mote 的 Rust 动态立绘库</strong></p>
+  <p>PSB v2–v4　·　RGBA　·　OpenGL ES</p>
+  <p><a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/serica-v1.0.0-android-arm64.zip"><img src="docs/brand/download.svg" width="236" alt="下载 Serica 1.0.0 安卓 ARM64 开发包"></a></p>
+  <p><a href="https://github.com/PorisRora/Serica/releases/tag/v1.0.0">更新说明</a>　·　<a href="docs/ABI.md">接入指南</a>　·　<a href="include/serica_rust.h">C 头文件</a></p>
 </div>
 
----
-
-**Serica（轻绡）** 是面向 E-mote（PSB v2 / v3 / v4）动态立绘格式的独立 C++17 兼容渲染库，从二进制文档解析、骨骼物理与多时间轴解算到 CPU / OpenGL ES 双后端合成完整自研。**不包含任何商业游戏资产。**
-
-- **协议**：GNU General Public License v3.0 or later（`GPL-3.0-or-later`，详见 [LICENSE](LICENSE)）
-- **配套引擎**：**[Selenis（素月）](https://github.com/PorisRora/Selenis)**（Android 端按需 `dlopen("libserica.so")` 加载）
-
----
-
-## 技术架构与渲染管线
+**Serica（轻绡）** 读取 PSB 模型，根据宿主提供的时间推进动作和物理模拟，生成网格，再输出 RGBA 像素或 GLES 纹理。上方开发包适用于 Android ARM64。玩游戏请直接安装内置 Serica 的 [Selenis 播放器](https://github.com/PorisRora/Selenis)。
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/architecture-dark.svg">
-    <img src="./docs/brand/architecture-light.svg" alt="Serica 动态立绘解算与渲染管线" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/flow-dark.svg">
+    <img src="docs/brand/flow-light.svg" width="920" alt="一份 PSB 模型可以给多个角色使用。每个角色独立推进时间轴与物理，生成网格后交给软件或 GLES 绘制。">
   </picture>
 </p>
 
-- **全链路动态立绘解算**：完整覆盖 PSB v2 / v3 / v4 容器解析、MDF 压缩包解码、控制图求值、多时间轴混合与过渡、自动眨眼、骨骼物理摆动、风场扰动、立体视角（Stereovision）与多图层网格组合。
-- **跨平台确定性浮点约束**：在 `psb_physics`、`psb_mesh_combinator`、`psb_wind`、`psb_blink`、`psb_stereovision`、`psb_controls` 等核心翻译单元显式关闭浮点融合收缩（GNU/Clang `-ffp-contract=off`，MSVC `/fp:strict`），消除 ARM64 与 x86_64 之间的 FMA 漂移。
-- **双后端合成与热点缓存**：
-  - **CPU 后端**：提供精确的直线 RGBA8 合成结果，便于离线验证与无 GPU 环境的像素级对账；
-  - **GLES 后端**：同时兼容 OpenGL ES 2.0 与 3.0，内置纹理池复用（`gles_texture_pool`）、网格变形缓存（`psb_grid_cache`）与帧签名去重（`psb_frame_signature`），显著减少重复网格构建与显存抖动。
-- **零侵入式 `dlopen` 集成**：Android 端构建为 16 KiB 页对齐的 `libserica.so`（支持 `-DSERICA_THIN_LTO=ON`），通过版本化结构体 `serica::runtime_abi_v1`（`serica_query_runtime_api`）向宿主暴露接口；宿主无需强链接即可按需加载。
+## 选择接入方式
 
----
+| 使用场景 | 入口 |
+| --- | --- |
+| Rust 项目直接调用 | [模型与角色](src/player.rs) · [动作接口](crates/serica-motion/README.md) |
+| Android ARM64 [开发包](https://github.com/PorisRora/Serica/releases/download/v1.0.0/serica-v1.0.0-android-arm64.zip) | [动态库接口](docs/ABI.md) · [C 头文件](include/serica_rust.h) · [Rust ABI 定义](crates/serica-abi/src/lib.rs) |
+| 自行管理渲染 | [网格与缓存](docs/MESH.md) · [软件合成](src/render.rs) · [OpenGL ES](src/gles.rs) |
 
-## 桌面构建与安装
+> [!IMPORTANT]
+> 从 [v0.1.1](https://github.com/PorisRora/Serica/releases/tag/v0.1.1) 升级时，请同时更新宿主和动态库。1.0.0 使用 `serica_rust_v1` 函数表，无法直接替换旧版 C++ 库。宿主应检查版本、表大小和可选能力位。
+
+## 取一帧角色画面
+
+下面的 Rust 示例用调用方提供的模型字节创建角色，并用软件渲染出一帧 RGBA 像素。多文件模型先传入资源包，最后传主模型。
+
+```rust
+use serica::{motion::AtlasStorage, read_group, render, Actor, Result};
+
+fn sample(psb: &[u8], seconds: f32) -> Result<Vec<u8>> {
+    let model = read_group(&[psb], AtlasStorage::Decoded)?;
+    let mut actor = Actor::new(model)?;
+    actor.player_mut().show();
+    actor.progress(seconds * 60.0)?;
+    let mut rgba = vec![0; 1280 * 720 * 4];
+    if let Some(frame) = actor.frame(1280, 720)? {
+        render::render(&frame, &mut rgba, 1280 * 4)?;
+    }
+    Ok(rgba)
+}
+```
+
+实际播放时复用 `Actor`。多个角色可以共享同一份 `Model`，各自保留时间轴、物理历史和临时网格。每次更新只推进一次，重复调用 `frame` 不会推进动画。GLES 纹理属于创建它的上下文，借用期限见 [ABI 约定](docs/ABI.md)。
+
+## 构建与验证
+
+在 Linux 或 WSL 下使用稳定版 Rust。Android 交叉编译需要 NDK、`ANDROID_NDK_HOME` 和 `aarch64-linux-android` 目标。
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --parallel
-cmake --install build --config Release --prefix install
+bash tools/cargo.sh test --workspace --locked --all-features --all-targets
+bash tools/cargo.sh build --locked --release --lib --features gles --target aarch64-linux-android
 ```
 
-在下游工程中通过 CMake 引入：
+产物为 `build/target/aarch64-linux-android/release/libserica.so`。模型与参考实现需自行准备，仓库不包含商业模型或私有 SDK。
 
-```cmake
-find_package(Serica CONFIG REQUIRED COMPONENTS Motion)
-target_link_libraries(my_app PRIVATE Serica::Motion)
-```
-
-- 包含 `<serica/motion.hpp>`，通过 `read_psb_model` 读取模型并调用 `make_psb_surface_producer` 创建动画实例。
-- 设置 `-DSERICA_GLES=ON` 可同时启用 `Serica::Gles` GPU 渲染器（桌面端需 pkg-config 可见的 EGL/GLES 开发包；Android 端使用 NDK 系统库）。
+[数值与像素对照](tools/reference/README.md) · [GLES 验证](tools/reference/GLES.md) · [版本变更](CHANGELOG.md) · [校验和](https://github.com/PorisRora/Serica/releases/download/v1.0.0/SHA256SUMS.txt)
 
 ---
 
-## Android 共享库集成
-
-在 Android 上使用 NDK r28 与 `-DANDROID_STL=c++_shared` 构建并安装：
-
-- 安装产物提供 `libserica.so` 及 `Serica::Motion` / `Serica::Gles` / `Serica::Headers` 目标；
-- 支持按需加载的宿主（如 [Selenis](https://github.com/PorisRora/Selenis)）可仅在编译期链接 `Serica::Headers`，运行时通过 `dlopen("libserica.so")` 解析 `<serica/runtime_api.hpp>` 中的 `serica_query_runtime_api`（校验 `serica::runtime_abi_v1` 版本与结构体尺寸）后使用。
-
----
-
-## 许可
-
-Serica 源码采用 **GNU GPL-3.0-or-later**（见 [LICENSE](LICENSE)）。
+[GPL-3.0-or-later](LICENSE) · [反馈问题](https://github.com/PorisRora/Serica/issues) · [旧版 C++ 源码](https://github.com/PorisRora/Serica/tree/v0.1.1)

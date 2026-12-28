@@ -1,15 +1,12 @@
-# Build outputs and local caches
+/target/
 /build/
-/build-*/
-/dist-*/
-/install/
-__pycache__/
-*.pyc
-*.a
-*.so
-*.dll
-*.exe
-*.o
-*.obj
+/sdk/
+/private/
+*.keystore
+*.p12
+*.jks
+*.pfs*
 *.psb
-CMakeUserPresets.json
+*.apk
+*.so
+__pycache__/
