@@ -96,11 +96,14 @@ Serica 把不变的权重和变化的控制点分开。ARM64 用 NEON 两两并�
 
 令 $P_{j,i}$ 表示第 $j$ 行、第 $i$ 列的控制点。横坐标 $u$ 选择列权重，纵坐标 $v$ 选择行权重。每个点的贡献等于行权重、列权重和控制点向量的乘积。
 
-```math
-P(u,v) = \sum_{j=0}^{3}\sum_{i=0}^{3} B_{j,3}(v)\cdot B_{i,3}(u)\cdot P_{j,i}
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/surface-dark.svg">
+    <img src="docs/brand/surface-light.svg" width="100%" alt="双三次曲面。P(u,v) 对 16 个控制点求和，每一项为行权重 B(j,3)(v) × 列权重 B(i,3)(u) × 控制点 P(j,i)。">
+  </picture>
+</p>
 
-这里 $B_{k,3}$ 是三次 Bernstein 基函数。曲面中心的两组权重都是 `[1, 3, 3, 1] / 8`，所以一个中央点的权重是 `3/8 × 3/8 = 9/64`。[对照 Rust 的逐行求值](src/mesh/packet.rs#L67-L82)
+这里 $B_{k,3}$ 是三次 Bernstein 基函数。曲面中心的两组权重都是 `[1, 3, 3, 1] / 8`，所以一个中央点的权重是 `3/8 × 3/8 = 9/64`。[查看完整公式](docs/MESH.md#曲面求值) · [对照 Rust 的逐行求值](src/mesh/packet.rs#L67-L82)
 
 **两片绸带交叉时，为什么不能随意合批？**
 

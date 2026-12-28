@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="181" viewBox="0 0 880 181" role="img" aria-label="双三次曲面。对 j 行与 i 列从 0 到 3 求和，累加 v 行权重乘 u 列权重乘控制点向量。">
+  <title>双三次曲面。对 j 行与 i 列从 0 到 3 求和，累加 v 行权重乘 u 列权重乘控制点向量。</title>
+  <rect width="880" height="181" rx="20" fill="#131f34"/>
+  <g font-family="'Cambria Math',Cambria,'Times New Roman','Liberation Serif',serif" font-size="41" text-anchor="middle" fill="#f5f8ff">
+    <text x="114" y="91" font-style="italic">P(u, v)</text>
+    <text x="210" y="91">=</text>
+    <text x="284" y="30" font-size="22">3</text>
+    <path d="M303 52v-8h-41l23 30-23 30h41v-8" stroke="#f5f8ff" fill="none" stroke-linejoin="miter" stroke-width="3.2"/>
+    <text x="284" y="132" font-size="22">j = 0</text>
+    <text x="379" y="30" font-size="22">3</text>
+    <path d="M398 52v-8h-41l23 30-23 30h41v-8" stroke="#f5f8ff" fill="none" stroke-linejoin="miter" stroke-width="3.2"/>
+    <text x="379" y="132" font-size="22">i = 0</text>
+    <text x="465" y="91" fill="#72dad7" font-style="italic">B</text>
+    <text x="494" y="103" fill="#72dad7" font-size="23">j,3</text>
+    <text x="532" y="91" fill="#72dad7" font-style="italic">(v)</text>
+    <text x="618" y="91" fill="#c3adff" font-style="italic">B</text>
+    <text x="647" y="103" fill="#c3adff" font-size="23">i,3</text>
+    <text x="685" y="91" fill="#c3adff" font-style="italic">(u)</text>
+    <circle cx="578" cy="78" r="3.8"/>
+    <circle cx="731" cy="78" r="3.8"/>
+    <text x="778" y="91" fill="#ffcf83" font-style="italic">P</text>
+    <text x="806" y="103" font-size="24" fill="#ffcf83" font-style="italic">j,i</text>
+  </g>
+  <g font-size="18" font-family="system-ui,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" text-anchor="middle">
+    <path d="M44 122H184" stroke="#bccce7" stroke-width="1.5" opacity=".42"/>
+    <text x="114.0" y="160" fill="#bccce7">曲面上的点</text>
+    <text x="332.0" y="160" fill="#bccce7">16 项相加</text>
+    <path d="M444 122H555" stroke="#72dad7" stroke-width="1.5" opacity=".42"/>
+    <text x="499.5" y="160" fill="#72dad7">行权重</text>
+    <path d="M597 122H708" stroke="#c3adff" stroke-width="1.5" opacity=".42"/>
+    <text x="652.5" y="160" fill="#c3adff">列权重</text>
+    <path d="M755 122H831" stroke="#ffcf83" stroke-width="1.5" opacity=".42"/>
+    <text x="793.0" y="160" fill="#ffcf83">控制点</text>
+  </g>
+</svg>
