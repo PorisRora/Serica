@@ -21,7 +21,7 @@
   <p><a href="docs/COMPARISON.md">官方 E-mote 408 帧对照</a>　·　<a href="docs/MESH.md">曲面与合批数学</a>　·　<a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/PorisRora/Serica/issues">问题反馈</a></p>
 </div>
 
-**Serica（轻绡）** 是以 Rust 独立实现的开源 E-mote（PSB v2–v4 / MDF）动态立绘解算与渲染库（2.16 万行 Rust），完整覆盖二进制容器解析、多时间轴与弹簧物理求值、双三次贝塞尔变形网格，以及 CPU 软件 RGBA8 与 OpenGL ES 双后端合成。
+**Serica（轻绡）** 是以 Rust 独立实现的开源 E-mote（PSB v2–v4 / MDF）动态立绘解算与渲染库，完整覆盖二进制容器解析、多时间轴与弹簧物理求值、双三次贝塞尔变形网格，以及 CPU 软件 RGBA8 与 OpenGL ES 双后端合成。
 
 动作求解内核（`serica-motion`）与共享 ABI 定义（`serica-abi`）均启用 `#![forbid(unsafe_code)]`，其中动作内核仅有一项直接依赖（`flate2`）。项目可直接作为 Rust Crate 嵌入，也可构建为仅依赖系统 `libc`/`libm`/`libdl`、16 KiB 页对齐的独立 Android 动态库 `libserica.so`，供 [Selenis（素月）](https://github.com/PorisRora/Selenis) 或其他宿主按需 `dlopen` 加载。
 
