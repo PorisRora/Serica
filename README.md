@@ -6,9 +6,19 @@
 </p>
 <div align="center">
   <p><strong>让 E-mote 立绘动起来的 Rust 渲染库</strong></p>
-  <p>Android ARM64　·　PSB v2–v4　·　GLES</p>
-  <p><a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/serica-v1.0.0-android-arm64.zip"><img src="docs/brand/download.svg" width="236" alt="下载 Serica 1.0.0 安卓 ARM64 开发包"></a></p>
-  <p><a href="docs/ABI.md">宿主接入</a>　·　<a href="docs/COMPARISON.md">官核对照</a>　·　<a href="https://github.com/PorisRora/Serica/releases/tag/v1.0.0">版本与校验</a></p>
+  <p>
+    <a href="https://github.com/PorisRora/Serica/actions/workflows/ci.yml"><img src="https://github.com/PorisRora/Serica/actions/workflows/ci.yml/badge.svg?branch=main" alt="GitHub Actions 持续集成"></a>
+    <a href="https://github.com/PorisRora/Serica/releases/latest"><img src="https://img.shields.io/github/v/release/PorisRora/Serica?label=release&amp;color=357990" alt="最新正式版"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-66768f" alt="GPL-3.0-or-later"></a>
+    <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2021-b46d48?logo=rust&amp;logoColor=white" alt="Rust 2021"></a>
+    <img src="https://img.shields.io/badge/PSB-v2%E2%80%93v4-357990" alt="PSB v2–v4">
+  </p>
+  <p>
+    <a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/serica-v1.0.0-android-arm64.zip"><img src="docs/brand/download.svg" width="252" alt="Android ARM64 开发包 v1.0.0"></a>
+    <a href="docs/ABI.md"><img src="docs/brand/integrate.svg" width="164" alt="开发者接入指南"></a>
+    <a href="https://github.com/PorisRora/Serica/releases/tag/v1.0.0"><img src="docs/brand/notes.svg" width="164" alt="1.0.0 发布说明"></a>
+  </p>
+  <p><a href="docs/COMPARISON.md">E-mote SDK 实测</a>　·　<a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/PorisRora/Serica/issues">问题反馈</a></p>
 </div>
 
 **Serica（轻绡）** 让角色说话时能自然眨眼、转头，头发和衣物随动作摆动。宿主传入模型、时间和表情参数，拿到一帧 RGBA 像素或 GLES 纹理。玩游戏可直接安装内置 Serica 的 [Selenis](https://github.com/PorisRora/Selenis)。
@@ -16,10 +26,10 @@
 <p align="center">
   <a href="examples/silk.rs"><img src="docs/brand/silk.webp" width="100%" alt="两条飘动的绸带。左侧显示实际投影网格，右侧显示同一帧的 RGBA 合成结果。"></a>
   <br>
-  <sub>同一帧，左侧看网格，右侧看成像。用 Serica 生成的 4 秒循环，<a href="examples/silk.rs">查看完整 Rust 示例</a>。</sub>
+  <sub>同一帧，左侧看网格，右侧看成像。96 帧均由 Serica 计算，<a href="examples/silk.rs">查看完整 Rust 示例</a>。</sub>
 </p>
 
-## 从模型到屏幕
+## 1.0.0 · 一次推进，多处绘制
 
 <p align="center">
   <picture>
@@ -28,26 +38,54 @@
   </picture>
 </p>
 
-- **多人同屏**　共享只读模型和图集，每个角色保留自己的动作时钟、表情和物理历史。
-- **说话与眨眼**　宿主传入口型变量，时间轴继续处理眨眼和动作过渡。同一拍画两次，嘴型只推进一次。
-- **发丝和衣物**　从当前姿态取物理锚点，沿父子层级传播形变，再把贴图投影到网格上。
-- **换场与读档**　保存可恢复的角色状态。模型和 GL 纹理由宿主管理，上下文重建后重新绘制。
+两个角色可以共享一份模型和图集，各自保留动作时钟、表情和物理历史。角色说话时，嘴型跟着输入变化，发丝与衣物随身体摆动。主画面、头像预览和截图都能读取同一拍的姿态，重复取图不会让动作多走一拍。
 
-## 和官方方案相比
-
-官方 Android SDK 与 Artemis Rev3294 中都能观察到贝塞尔曲面和网格细分。Serica 独立实现了相同类型的演出，把重复使用的部分与每拍变化的部分分开计算。
-
-| 环节 | 官方侧观察 | Serica 1.0.0 |
+| 你的宿主需要 | 1.0.0 提供 | 接入入口 |
 | --- | --- | --- |
-| 时间 | Step、Skip 和 Pass 的生效时机有别 | 分开推进与取帧，每拍更新插值和物理 |
-| 网格 | 曲面变换可见单精度向量运算 | 双精度计算，ARM64 上用 NEON 两两并行 |
-| 叠色 | 重叠处的颜色受绘制顺序影响 | 探测驱动读回能力，按覆盖区域分段绘制 |
+| 从资源包创建角色 | PSB v2–v4、MDF、分组资源、可选保留 BC3 图集 | [模型装载](src/player.rs) |
+| 同时调表情与姿态 | 多时间轴、淡入淡出、变量补间、眨眼和物理取点 | [动作求值](crates/serica-motion/README.md) |
+| 在 GPU 上显示立绘 | GLES 纹理借用、指定颜色缓冲绘制、遮罩和有序混合 | [GLES](src/gles.rs) |
+| 离屏截图或回归 | 直通 Alpha 的 RGBA8 输出，取帧不推进时间 | [软件渲染](src/render.rs) |
+| 读档失败后恢复 | 长期存档与内存检查点分开，保留轨道、游标与显示姿态 | [状态接口](docs/ABI.md) |
 
-**25 组动作 · 1,016 个采样点**　用 1.0.0 重放同一模型，口型、说话量、头身变量、动画状态和轨道数与 Rev3294 记录逐点一致。发丝等物理量的最大绝对差约 `0.000255`，单位为模型变量。
+## 与 E-mote 官方 SDK 逐帧对照
 
-在开发期双人立绘对照中，两个播放器都达到 60 Hz。Rust 版进程少用约 72 MiB 内存，渲染线程每次呈现多用约 0.53 ms CPU。这是模拟器上的整机结果。[查看测量方法和限制 →](docs/COMPARISON.md)
+**调用 Skip，肩膀应该当场跳到终点，还是下一拍才动？** 我们拿同一份模型、同一段动作，比较了官方 E-mote SDK 3.9.7p3 的 Windows OpenGL 读回记录和 Serica 1.0.0 的软件渲染。
 
-## 绸带背后的数学
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/speech-dark.svg">
+    <img src="docs/brand/speech-light.svg" width="100%" alt="调用 Pass 后说话量继续插值到 2.5，调用 Skip 后下一拍到 5。两组官方实线与 Serica 圆点都重合。">
+  </picture>
+</p>
+
+| 同一段说话动作 | E-mote SDK | Serica 1.0.0 |
+| --- | ---: | ---: |
+| Skip 当拍的肩部位移 | 0 px | 0 px |
+| 下一拍左肩下移 | 10.917 px | 10.931 px |
+| 下一拍右肩下移 | 10.306 px | 10.307 px |
+| Pass 后下一拍的说话量 | 2.50 | 2.50 |
+| Skip 后下一拍的说话量 | 5.00 | 5.00 |
+
+在 **10 个分支、408 帧**里，五项读数逐点相同，涵盖嘴型、说话量、头部高度、身体高度和动画状态。口部 RGB 平均绝对差约为 **0.065 / 255**。局部像素仍有差异，最明显的是两端自动眨眼时机不同。
+
+这次只比较选定动作的时序和画面。两端平台不同，无法据此判断哪套库运行更快。[查看原始口径与眨眼对照 →](docs/COMPARISON.md)
+
+## 一块网格怎样变成会飘的绸带？
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/weights-dark.svg">
+    <img src="docs/brand/weights-light.svg" width="100%" alt="双三次贝塞尔曲面中心的权重。中央四个点各占 9/64，边上八个各占 3/64，四角各占 1/64。">
+  </picture>
+</p>
+
+左图的圆越大，控制点的权重就越高。在曲面中心，四个中央控制点合计贡献 **56.25%**。移动其中一个中央点 16 个单位，保持其他点不变，中心就会跟着移动 2.25 个单位。
+
+Serica 把不变的权重和变化的控制点分开。ARM64 用 NEON 两两并行计算顶点，保留双精度的求值顺序与模型网格密度。前一级变形改变采样位置时，受影响的权重重新计算。
+
+<details>
+<summary>展开公式与透明图层合批条件</summary>
 
 一块双三次贝塞尔曲面由 **4 × 4 个控制点** 决定。网格上位置为 $(u,v)$ 的点可以写成
 
@@ -57,12 +95,11 @@ $$
 
 控制点 $P_{ij}$ 随动作变化。如果采样位置和坐标域没变，16 个权重就能继续用。前一级形变改变了采样位置时，Serica 从变化处重新计算。这样能复用计算结果，同时保留原网格密度。
 
-<details>
-<summary>两片半透明绸带交叉时，为什么不能随意合批？</summary>
+**两片绸带交叉时，为什么不能随意合批？**
 
 后画的绸带需要读到前一条画完的颜色。若直接共用一份旧背景，交叉处就会变色。
 
-Serica 会先检查当前图形驱动的读取能力。在需要判断网格是否自交时，它将三角形映射到同一坐标系，给投影和像素取整留出误差余量，再检查雅可比矩阵。满足充分条件时，可证明这一片没有折返。证明不成立时继续细分，必要时单独绘制。
+Serica 会先检查当前图形驱动的读取能力。在需要判断网格是否自交时，它将三角形映射到同一坐标系，给投影和像素取整留出误差余量，再检查雅可比矩阵。满足充分条件时，可证明这一片没有折返。无法证明时继续细分，必要时单独绘制。
 
 [曲面与权重复用](src/mesh.rs) · [向量求值](src/mesh/packet.rs) · [网格自交判定](src/injectivity.rs) · [实现和限制](docs/MESH.md)
 
@@ -70,7 +107,7 @@ Serica 会先检查当前图形驱动的读取能力。在需要判断网格是�
 
 ## 开始接入
 
-- **Android ARM64**　开发包包含 `libserica.so`、[C 头文件](include/serica_rust.h) 和依赖声明。支持 Android 9 及以上。加载后核验 `serica_rust_v1` 返回的版本、表大小和能力位。
+- **Android ARM64**　可直接使用[预编译动态库](https://github.com/PorisRora/Serica/releases/download/v1.0.0/libserica.so)。开发包包含 `libserica.so`、[C 头文件](include/serica_rust.h) 和依赖声明。支持 Android 9 及以上。加载后核验 `serica_rust_v1` 返回的版本、表大小和能力位。
 - **Rust**　从 [Actor](src/player.rs) 开始，按需选择 [RGBA](src/render.rs) 或 [GLES](src/gles.rs)。多文件模型依次传入资源库，主文件放在最后。
 
 > [!IMPORTANT]
@@ -97,7 +134,7 @@ fn sample(psb: &[u8], seconds: f32) -> Result<Vec<u8>> {
 }
 ```
 
-实际播放时复用 `Actor`。多个角色可以共享同一份 `Model`，各自保留时间轴、物理历史和临时网格。每次更新只推进一次，重复调用 `frame` 不会推进动画。GLES 纹理属于创建它的上下文，借用期限见 [ABI 约定](docs/ABI.md)。
+实际播放时复用 `Actor`。多个角色可以共享同一份 `Model`，各自保留时间轴、物理历史和临时网格。每次更新只推进一次，反复调用 `frame` 不会推进动画。GLES 纹理属于创建它的上下文，借用期限见 [ABI 约定](docs/ABI.md)。
 
 </details>
 

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="58" viewBox="0 0 164 58" role="img" aria-label="接入指南">
+  <title>接入指南</title>
+  <defs>
+    <linearGradient id="wash" x1="0" x2="1" y2=".5"><stop stop-color="#effaf9"/><stop offset="1" stop-color="#e2eff4"/></linearGradient>
+    <clipPath id="round"><rect x="1.5" y="2" width="161" height="54" rx="16"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="164" height="58" fill="url(#wash)"/>
+    <g transform="translate(29 29)" fill="none" stroke="#24657b" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M-6-6l-6 6 6 6M6-6l6 6-6 6M2-9l-4 18"/></g>
+    <text font-size="18" font-weight="600" x="93" y="35.1" text-anchor="middle" fill="#134c63" font-family="system-ui,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif">接入指南</text>
+  </g>
+  <rect x="1.5" y="2" width="161" height="54" rx="16" stroke="#99bfca" stroke-width="1.1" fill="none"/>
+</svg>
