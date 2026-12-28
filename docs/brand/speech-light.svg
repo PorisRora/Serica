@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="304" viewBox="0 0 960 304" role="img" aria-label="说话补间中调用 Pass 与 Skip 的逐帧读数">
-<title>官方 E-mote SDK 为实线，Serica 为空心圆。两图中每个采样点都落在对应实线上。</title>
+<title>官方 E-mote 为实线，Serica 为空心圆。两图中每个采样点都落在对应实线上。</title>
 <rect width="960" height="304" rx="20" fill="#f1f5fc"/>
 <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif">
-  <text x="36" y="39" font-size="20" font-weight="600" fill="#182e50">说话量　face_talk</text>
+  <text x="36" y="39" font-size="20" font-weight="600" fill="#182e50">说话量 · face_talk</text>
   <path d="M508 31h36" fill="none" stroke="#2562a6" stroke-linecap="round" stroke-width="3.5"/>
-  <text x="555" y="38" font-size="18" fill="#455b77">E-mote SDK 3.9.7p3</text>
+  <text x="555" y="38" font-size="18" fill="#455b77">官方 E-mote 3.9.7p3</text>
   <circle cx="793" cy="31" r="5" stroke="#ba5c1a" stroke-width="3" fill="#f1f5fc"/>
   <text x="809" y="38" font-size="18" fill="#455b77">Serica 1.0.0</text>
   <path d="M480 73V277" stroke="#cfdaec"/>

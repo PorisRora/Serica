@@ -8,9 +8,9 @@
   <p><strong>让 E-mote 立绘动起来的 Rust 渲染库</strong></p>
   <p>
     <a href="https://github.com/PorisRora/Serica/actions/workflows/ci.yml"><img src="https://github.com/PorisRora/Serica/actions/workflows/ci.yml/badge.svg?branch=main" alt="GitHub Actions 持续集成"></a>
-    <a href="https://github.com/PorisRora/Serica/releases/latest"><img src="https://img.shields.io/github/v/release/PorisRora/Serica?label=release&amp;color=357990" alt="最新正式版"></a>
+    <a href="https://github.com/PorisRora/Serica/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-357990" alt="Serica v1.0.0"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-66768f" alt="GPL-3.0-or-later"></a>
-    <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2021-b46d48?logo=rust&amp;logoColor=white" alt="Rust 2021"></a>
+    <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-b46d48?logo=rust&amp;logoColor=white" alt="Rust"></a>
     <img src="https://img.shields.io/badge/PSB-v2%E2%80%93v4-357990" alt="PSB v2–v4">
   </p>
   <p>
@@ -18,7 +18,7 @@
     <a href="docs/ABI.md"><img src="docs/brand/integrate.svg" width="164" alt="开发者接入指南"></a>
     <a href="https://github.com/PorisRora/Serica/releases/tag/v1.0.0"><img src="docs/brand/notes.svg" width="164" alt="1.0.0 发布说明"></a>
   </p>
-  <p><a href="docs/COMPARISON.md">E-mote SDK 实测</a>　·　<a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/PorisRora/Serica/issues">问题反馈</a></p>
+  <p><a href="docs/COMPARISON.md">官方 E-mote 对照</a>　·　<a href="https://github.com/PorisRora/Serica/releases/download/v1.0.0/SHA256SUMS.txt">SHA-256</a>　·　<a href="https://github.com/PorisRora/Serica/issues">问题反馈</a></p>
 </div>
 
 **Serica（轻绡）** 让角色说话时能自然眨眼、转头，头发和衣物随动作摆动。宿主传入模型、时间和表情参数，拿到一帧 RGBA 像素或 GLES 纹理。玩游戏可直接安装内置 Serica 的 [Selenis](https://github.com/PorisRora/Selenis)。
@@ -38,7 +38,7 @@
   </picture>
 </p>
 
-两个角色可以共享一份模型和图集，各自保留动作时钟、表情和物理历史。角色说话时，嘴型跟着输入变化，发丝与衣物随身体摆动。主画面、头像预览和截图都能读取同一拍的姿态，重复取图不会让动作多走一拍。
+多个角色可以共享一份模型和图集，各自保留动作时钟、表情和物理历史。角色说话时，嘴型跟着输入变化，发丝与衣物随身体摆动。主画面、头像预览和截图都能读取同一拍的姿态，重复取图不会让动作多走一拍。
 
 | 你的宿主需要 | 1.0.0 提供 | 接入入口 |
 | --- | --- | --- |
@@ -48,28 +48,35 @@
 | 离屏截图或回归 | 直通 Alpha 的 RGBA8 输出，取帧不推进时间 | [软件渲染](src/render.rs) |
 | 读档失败后恢复 | 长期存档与内存检查点分开，保留轨道、游标与显示姿态 | [状态接口](docs/ABI.md) |
 
-## 与 E-mote 官方 SDK 逐帧对照
+## 与官方 E-mote 逐帧对照
 
-**调用 Skip，肩膀应该当场跳到终点，还是下一拍才动？** 我们拿同一份模型、同一段动作，比较了官方 E-mote SDK 3.9.7p3 的 Windows OpenGL 读回记录和 Serica 1.0.0 的软件渲染。
+同一个角色一边说话一边移动肩膀。我们在第 16 帧结束后分别调用 **Pass** 和 **Skip**，先立即重画，再推进一帧。参考画面来自官方 E-mote 3.9.7p3 的 Windows OpenGL 读回记录，Serica 1.0.0 在 Linux 上用软件渲染。
+
+### 说话量怎样变化？
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/speech-dark.svg">
-    <img src="docs/brand/speech-light.svg" width="100%" alt="调用 Pass 后说话量继续插值到 2.5，调用 Skip 后下一拍到 5。两组官方实线与 Serica 圆点都重合。">
+    <img src="docs/brand/speech-light.svg" width="100%" alt="F16 后调用命令。F17 的说话量在 Pass 下为 2.50，Skip 下为 5.00，官方 E-mote 和 Serica 的读数相同。">
   </picture>
 </p>
 
-| 同一段说话动作 | E-mote SDK | Serica 1.0.0 |
-| --- | ---: | ---: |
-| Skip 当拍的肩部位移 | 0 px | 0 px |
-| 下一拍左肩下移 | 10.917 px | 10.931 px |
-| 下一拍右肩下移 | 10.306 px | 10.307 px |
-| Pass 后下一拍的说话量 | 2.50 | 2.50 |
-| Skip 后下一拍的说话量 | 5.00 | 5.00 |
+实线是官方 E-mote，圆点是 Serica。虚线标出命令时刻。在这段补间里，Pass 后一拍继续到 **2.50**，Skip 后一拍直接到 **5.00**。两端的读数重合。
 
-在 **10 个分支、408 帧**里，五项读数逐点相同，涵盖嘴型、说话量、头部高度、身体高度和动画状态。口部 RGB 平均绝对差约为 **0.065 / 255**。局部像素仍有差异，最明显的是两端自动眨眼时机不同。
+### 肩膀在哪一拍移动？
 
-这次只比较选定动作的时序和画面。两端平台不同，无法据此判断哪套库运行更快。[查看原始口径与眨眼对照 →](docs/COMPARISON.md)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/shoulders-dark.svg">
+    <img src="docs/brand/shoulders-light.svg" width="100%" alt="从 F16 到 F17，Pass 时左右肩下移约 0.60 和 0.71 像素，Skip 时左肩约 10.92–10.93 像素，右肩约 10.31 像素。两端在调用当拍都没有位移。">
+  </picture>
+</p>
+
+**命令当拍，两边都没有提前移动。** 下一拍，Pass 时左右肩只移动了不到 1 像素，Skip 时都下移了约 10 像素。图中测的是画面位移，单位为像素。
+
+10 个分支共 **408 帧**，嘴型、说话量、头部高度、身体高度和动画状态都逐点一致。口部 RGB 平均绝对差约为 **0.065 / 255**。两边自动眨眼的时机仍有差异。
+
+[查看测量方法、原始精度和眨眼差异 →](docs/COMPARISON.md)
 
 ## 一块网格怎样变成会飘的绸带？
 
@@ -87,13 +94,13 @@ Serica 把不变的权重和变化的控制点分开。ARM64 用 NEON 两两并�
 <details>
 <summary>展开公式与透明图层合批条件</summary>
 
-一块双三次贝塞尔曲面由 **4 × 4 个控制点** 决定。网格上位置为 $(u,v)$ 的点可以写成
+令 $P_{j,i}$ 表示第 $j$ 行、第 $i$ 列的控制点。横坐标 $u$ 选择列权重，纵坐标 $v$ 选择行权重。每个点的贡献等于行权重、列权重和控制点向量的乘积。
 
-$$
-P(u,v)=\sum_{i=0}^{3}\sum_{j=0}^{3} B_i^3(u)\,B_j^3(v)\,P_{ij}
-$$
+```math
+P(u,v) = \sum_{j=0}^{3}\sum_{i=0}^{3} B_{j,3}(v)\cdot B_{i,3}(u)\cdot P_{j,i}
+```
 
-控制点 $P_{ij}$ 随动作变化。如果采样位置和坐标域没变，16 个权重就能继续用。前一级形变改变了采样位置时，Serica 从变化处重新计算。这样能复用计算结果，同时保留原网格密度。
+这里 $B_{k,3}$ 是三次 Bernstein 基函数。曲面中心的两组权重都是 `[1, 3, 3, 1] / 8`，所以一个中央点的权重是 `3/8 × 3/8 = 9/64`。[对照 Rust 的逐行求值](src/mesh/packet.rs#L67-L82)
 
 **两片绸带交叉时，为什么不能随意合批？**
 
@@ -104,6 +111,17 @@ Serica 会先检查当前图形驱动的读取能力。在需要判断网格是�
 [曲面与权重复用](src/mesh.rs) · [向量求值](src/mesh/packet.rs) · [网格自交判定](src/injectivity.rs) · [实现和限制](docs/MESH.md)
 
 </details>
+
+## 技术栈
+
+| 环节 | Serica 1.0.0 | 宿主获得的能力 |
+| --- | --- | --- |
+| 模型和动作 | Rust · `serica-motion` · `flate2` | 读取 PSB 和 MDF，模型资源可在角色间共享。 |
+| 动态网格 | 双三次贝塞尔曲面 · 双精度 · ARM64 NEON | 复用不变的曲面权重，仍按模型原有密度求值。 |
+| 成像 | 软件 RGBA8 · OpenGL ES · `glow` | 离屏读取像素，或让宿主直接合成纹理。 |
+| 接口 | Rust API · C ABI 函数表 | 以 `serica_rust_v1` 查询实际能力，Android 可直接加载动态库。 |
+
+[与官方 E-mote 的实现对照](docs/COMPARISON.md#implementation) · [依赖清单](Cargo.toml)
 
 ## 开始接入
 
